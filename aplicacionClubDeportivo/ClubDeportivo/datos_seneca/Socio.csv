@@ -1,0 +1,17 @@
+id;Usuario.login;Usuario.nombre;Usuario.puntosFidelidad;Usuario.password;Usuario.descuento;Usuario.codigoGuardado;Usuario.transacciones;Socio.fechaNacimiento;Socio.inscripcionesDisciplina;Socio.reservas;Socio.inscripcionesEquipo;Socio.estadisticas;Socio.estadisticasIndividuales;Socio.asistencias;Socio.sanciones;Socio.sesionesConvocado;Socio.partidosPractica;Socio.documento;Socio.saldoBonosTorneo
+5;socio.demo2;Juan Medina;0;pbkdf2$120000$X6pYebxL1KXkCClfAJzpPw\=\=$GiwkfWJMRyzzw5HvCyn+7Hcm9YQZu8ADrmRFpCJvLFY\=;0.0;;[];2001-05-20;@67|@68;[];@69;[];[];[];[];[];[];1000000002;0.0
+8;socio.demo;Ana Torres;0;pbkdf2$120000$VVF7c731tjHGFZRWvsWc/w\=\=$ywiPnAnyBssXwecoYOCtEiC5sHUf33coHqIYjywOmCY\=;0.0;;[];2000-01-01;@76|@77;[];@78;[];[];[];[];[];[];1000000001;0.0
+10;jugador06;Isabela Cruz;0;pbkdf2$120000$4faqGYATnhTxkxzfGt9Ypw\=\=$2yV1vzNhw8nb7MQjZm2LX9MzF7alOMTGAxKLfxNSDV0\=;0.0;;[];2003-06-10;[];[];@85;[];[];[];[];[];[];1100000006;0.0
+12;jugador07;Tomás Reyes;0;pbkdf2$120000$Je8lPuWp5uCd4myAyBWw/g\=\=$QS5OwRlXkYaJw11M58u2hyI6TvxAAhMph3Y5HrQeh4k\=;0.0;;[];1998-07-10;[];[];@88;[];[];[];[];[];[];1100000007;0.0
+13;jugador08;Mariana Díaz;0;pbkdf2$120000$20JzMled+6/LV2s/QKdUKw\=\=$ZT1XGE6XhNb72jwBE7xKnAnjMsT6ueJM5oh+cPJmIkY\=;0.0;;[];1999-08-10;[];[];@89;[];[];[];[];[];[];1100000008;0.0
+14;jugador09;Nicolás Peña;0;pbkdf2$120000$CF6DyQxDtKnSUflqDBae1A\=\=$dG2Y6VVtzyWRBwoIDnvNhiNL6dqusTSZ5B21hitUEcQ\=;0.0;;[];2000-09-10;[];[];@90;[];[];[];[];[];[];1100000009;0.0
+15;jugador02;Camila Vargas;0;pbkdf2$120000$oCJT3634NIBumWMEhosl8A\=\=$Nq4IYR2yKJjnBw9x9jevgL8uCnB9UP58JQwqGSw60M4\=;0.0;;[];1999-02-10;@91;[];@92;[];[];[];[];[];[];1100000002;0.0
+16;jugador13;Gabriel Rincón;0;pbkdf2$120000$MubK33as1RzfFeUZc5CMxw\=\=$DlYv/mjI19RhO4eZ632OtYq41uCJtT9JEnmNAZcYNLI\=;0.0;;[];1998-01-10;[];[];@93;[];[];[];[];[];[];1100000013;0.0
+17;jugador03;Felipe León;0;pbkdf2$120000$B8p7wH0zK4Dzgc0XE/1Uzg\=\=$IC+Wpzb4Yl2lgCVTKm33RvQAogAy/vqsDvrqvLxJRmc\=;0.0;;[];2000-03-10;[];[];@94;[];[];[];[];[];[];1100000003;0.0
+18;jugador14;Sara Molina;0;pbkdf2$120000$SVaeYKyrWDp5u5gCBoB2bA\=\=$l8WqADKQRag53SR+eHlm3lYllQbtG+KXlby5qfecpok\=;0.0;;[];1999-02-10;[];[];@95;[];[];[];[];[];[];1100000014;0.0
+19;jugador04;Daniela Mora;0;pbkdf2$120000$InUovfbU1X6u8lj9p7dZ1Q\=\=$sNEtlASoLlQxKbYnzTBYR4gdnb/Gp9zanXuamOgNqO4\=;0.0;;[];2001-04-10;[];[];@96;[];[];[];[];[];[];1100000004;0.0
+20;jugador05;Santiago Gil;0;pbkdf2$120000$JTkM5RNMgWFWfYx6PFxa+g\=\=$8skxNWhiuKaTDPt2Fu36gPR/tExPjo/qbZqw5/a+OVM\=;0.0;;[];2002-05-10;[];[];@97;[];[];[];[];[];[];1100000005;0.0
+22;jugador10;Lucía Romero;0;pbkdf2$120000$t4ghRrbIAihXK+9SxTIKzg\=\=$GfEHcrMN0XmUBUB/84+TooZB8VJRECZTaxcCqmbfSrg\=;0.0;;[];2001-10-10;[];[];@104;[];[];[];[];[];[];1100000010;0.0
+23;jugador11;Emilio Suárez;0;pbkdf2$120000$qIMksp5IXVGdpUiSJ7IBbw\=\=$nhXKg4S86Ofzb3dukza+XPXtpbLoWnqiDvB5PQVAuq4\=;0.0;;[];2002-11-10;[];[];@105;[];[];[];[];[];[];1100000011;0.0
+24;jugador01;Pablo Ríos;0;pbkdf2$120000$4w8ZYL8wXWlcjTXgu9UOwA\=\=$54tuJj41zH+JuBJooYO6PBNX+cOT5LnQJE/YO3+50kI\=;0.0;;[];1998-01-10;@106|@107;[];@108;[];[];[];[];[];[];1100000001;0.0
+25;jugador12;Paula Ortiz;0;pbkdf2$120000$kMhiKe130en90QRUV3SZCg\=\=$8BzwiCmq3yENVY6mqRku6uvP9XrCQlRNMP05salYdWo\=;0.0;;[];2003-12-10;[];[];@109;[];[];[];[];[];[];1100000012;0.0

@@ -1,0 +1,5 @@
+id;TorneoInterno.nombre;TorneoInterno.tipo;TorneoInterno.modalidad;TorneoInterno.deporte;TorneoInterno.categoria;TorneoInterno.disciplina;TorneoInterno.nivel;TorneoInterno.cupoMaximo;TorneoInterno.fechaEvento;TorneoInterno.valorInscripcion;TorneoInterno.valorBono;TorneoInterno.estado;TorneoInterno.inscripciones;TorneoInterno.encuentros
+45;Copa Séneca de Tenis;RECREATIVO;INDIVIDUAL;;;@42;Intermedio;8;2026-12-13;0.0;20000.0;INSCRIPCIONES_ABIERTAS;@128|@129|@130;[]
+46;Dobles de Pádel;RECREATIVO;DOBLES;;;@43;Principiante;4;2026-12-13;0.0;15000.0;INSCRIPCIONES_ABIERTAS;@131;[]
+47;Mini Campeonato de Fútbol;COMPETITIVO;CONJUNTO;@111;@110;;;4;2026-12-20;50000.0;0.0;INSCRIPCIONES_ABIERTAS;@132|@133;[]
+48;Relámpago de Pádel;COMPETITIVO;INDIVIDUAL;;;@43;Principiante;4;2026-10-18;20000.0;0.0;FINALIZADO;@134|@135|@136|@137;@138|@139|@140

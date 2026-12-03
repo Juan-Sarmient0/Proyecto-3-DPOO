@@ -1,0 +1,4 @@
+id;PartidoCompetencia.fecha;PartidoCompetencia.marcador;PartidoCompetencia.escenario;PartidoCompetencia.marcadorLocal;PartidoCompetencia.marcadorVisitante;PartidoCompetencia.finalizado;PartidoCompetencia.competencia;PartidoCompetencia.grupo;PartidoCompetencia.equipos;PartidoCompetencia.estadisticas;PartidoCompetencia.sancionadosEnEstePartido;PartidoCompetencia.ganadorPorDesempate;PartidoCompetencia.programado;PartidoCompetencia.entrenadorResponsable;PartidoCompetencia.alineacionLocal;PartidoCompetencia.alineacionVisitante
+118;2026-11-21;Pendiente;Estadio Séneca;0;0;false;@28;;@26|@113;[];[];;true;@4;[];[]
+119;;Pendiente;Por definir;0;0;false;@28;;@26|@114;[];[];;false;;[];[]
+120;;Pendiente;Por definir;0;0;false;@28;;@113|@114;[];[];;false;;[];[]

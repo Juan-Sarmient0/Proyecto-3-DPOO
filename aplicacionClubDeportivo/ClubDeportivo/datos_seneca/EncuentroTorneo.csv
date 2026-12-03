@@ -1,0 +1,4 @@
+id;EncuentroTorneo.torneo;EncuentroTorneo.participanteA;EncuentroTorneo.participanteB;EncuentroTorneo.fechaHora;EncuentroTorneo.escenario;EncuentroTorneo.marcadorA;EncuentroTorneo.marcadorB;EncuentroTorneo.finalizado
+138;@48;@134;@137;2026-10-18T10:00;Cancha de pádel 1;6;2;true
+139;@48;@135;@136;2026-10-18T11:00;Cancha de pádel 1;3;6;true
+140;@48;@134;@136;2026-10-18T12:00;Cancha de pádel 1;6;4;true

@@ -1,0 +1,3 @@
+id;Usuario.login;Usuario.nombre;Usuario.puntosFidelidad;Usuario.password;Usuario.descuento;Usuario.codigoGuardado;Usuario.transacciones;Empleado.codigoDescuento;Empleado.turnos;Empleado.solicitudes;Empleado.sugerencias;Empleado.codigoDesactivado
+2;fisio2.demo;Mateo Herrera;0;pbkdf2$120000$EEdiJYwsjf5S6i+L9xHLjQ\=\=$Ea/gMmwo5jlcfR5bBVUlbI5x69PJUzutNPmB67+SPXI\=;0.0;;[];FISIO2;@49|@50|@51|@52|@53|@54;[];[];false
+9;fisio.demo;Valentina Ruiz;0;pbkdf2$120000$shWLDWqK3bqeQ4EbBcVJjQ\=\=$PEYudeIzGWy1u2p5yC/RqlOZmMpc9k2SGrwr24KdUZY\=;0.0;;[];FISIO15;@79|@80|@81|@82|@83|@84;[];[];false
