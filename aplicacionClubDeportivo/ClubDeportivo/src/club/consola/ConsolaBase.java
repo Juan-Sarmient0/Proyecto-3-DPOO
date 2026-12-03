@@ -55,7 +55,15 @@ public abstract class ConsolaBase {
 
     // ===================================================================== CICLO DE LA APLICACIÓN
     public final void iniciar() {
-        sistema = archivo.existeEstado() ? archivo.cargarEstado() : new SistemaClub();
+        try {
+            sistema = archivo.existeEstado() ? archivo.cargarEstado() : new SistemaClub();
+        } catch (IllegalStateException e) {
+            System.out.println("No se pudieron cargar los datos de " + archivo.getCarpeta().getPath() + ".");
+            System.out.println(e.getMessage());
+            System.out.println("No se modificó ningún archivo. Corrija la carpeta o restaure una copia y vuelva a ejecutar.");
+            sistema = null;
+            return;
+        }
         DatosIniciales.completar(sistema);
         sistema.completarDatosFaltantes();
         guardar();
@@ -131,7 +139,12 @@ public abstract class ConsolaBase {
     }
 
     private void guardar() {
-        if (sistema != null) archivo.guardarEstado(sistema);
+        if (sistema == null) return;
+        try {
+            archivo.guardarEstado(sistema);
+        } catch (IllegalStateException e) {
+            System.out.println("ATENCIÓN: no se pudieron guardar los cambios (" + e.getMessage() + "). Se reintentará en la siguiente operación.");
+        }
     }
 
     private void cambiarPassword(Usuario usuario) {

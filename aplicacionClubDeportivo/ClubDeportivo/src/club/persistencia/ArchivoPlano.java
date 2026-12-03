@@ -1,13 +1,11 @@
 package club.persistencia;
 
-
 import club.modelo.SistemaClub;
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,12 +13,9 @@ import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Deque;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -32,11 +27,12 @@ public class ArchivoPlano {
     private static final String CARPETA_PREDETERMINADA = "datos_seneca";
     private static final String INDICE = "indice.csv";
     private static final char SEPARADOR = ';';
-    private static final Charset UTF8 = StandardCharsets.UTF_8;
+    private static final String VACIO = "[]";
 
     private final File carpeta;
 
-    public ArchivoPlano() { this(CARPETA_PREDETERMINADA); }
+    public ArchivoPlano() {
+    	this(CARPETA_PREDETERMINADA); }
 
     public ArchivoPlano(String carpeta) {
         if (carpeta == null || carpeta.trim().isEmpty()) throw new IllegalArgumentException("La carpeta es obligatoria.");
@@ -47,69 +43,37 @@ public class ArchivoPlano {
 
     public boolean existeEstado() { return new File(carpeta, INDICE).isFile(); }
 
-    // ===================== GUARDAR =====================
     public void guardarEstado(SistemaClub sistema) {
         if (sistema == null) throw new IllegalArgumentException("El estado del club es obligatorio.");
         if (!carpeta.exists() && !carpeta.mkdirs()) throw new IllegalStateException("No se pudo crear la carpeta " + carpeta.getPath());
-
         Map<Object, Integer> ids = new IdentityHashMap<>();
-        List<Object> orden = new ArrayList<>();
-        registrar(sistema, ids, orden);
-        Map<Class<?>, List<Object>> porClase = new LinkedHashMap<>();
-        for (int i = 0; i < orden.size(); i++) {
-            Object objeto = orden.get(i);
-            List<Object> grupo = porClase.get(objeto.getClass());
-            if (grupo == null) { grupo = new ArrayList<>(); porClase.put(objeto.getClass(), grupo); }
-            grupo.add(objeto);
-            for (Field campo : campos(objeto.getClass())) descubrir(leer(campo, objeto), ids, orden);
-        }
-
+        Map<Class<?>, List<Object>> porClase = agruparPorClase(recorrer(sistema, ids));
+        Map<String, List<String>> archivos = new LinkedHashMap<>();
         List<String> indice = new ArrayList<>();
         indice.add("clase;archivo;filas");
-        List<Path[]> movimientos = new ArrayList<>();
-        Set<String> nombresNuevos = new HashSet<>();
-        try {
-            for (Map.Entry<Class<?>, List<Object>> entrada : porClase.entrySet()) {
-                Class<?> clase = entrada.getKey();
-                String archivo = clase.getSimpleName() + ".csv";
-                if (!nombresNuevos.add(archivo)) throw new IllegalStateException("Dos clases comparten el nombre " + archivo);
-                List<Field> campos = campos(clase);
-                List<String> lineas = new ArrayList<>();
-                StringBuilder cabecera = new StringBuilder("id");
-                for (Field campo : campos) cabecera.append(SEPARADOR).append(campo.getDeclaringClass().getSimpleName()).append('.').append(campo.getName());
-                lineas.add(cabecera.toString());
-                for (Object objeto : entrada.getValue()) {
-                    StringBuilder fila = new StringBuilder().append(ids.get(objeto));
-                    for (Field campo : campos) fila.append(SEPARADOR).append(codificar(leer(campo, objeto), ids));
-                    lineas.add(fila.toString());
-                }
-                Path temporal = new File(carpeta, archivo + ".tmp").toPath();
-                Files.write(temporal, lineas, UTF8);
-                movimientos.add(new Path[] { temporal, new File(carpeta, archivo).toPath() });
-                indice.add(clase.getName() + SEPARADOR + archivo + SEPARADOR + entrada.getValue().size());
-            }
-            Path temporalIndice = new File(carpeta, INDICE + ".tmp").toPath();
-            Files.write(temporalIndice, indice, UTF8);
-            movimientos.add(new Path[] { temporalIndice, new File(carpeta, INDICE).toPath() });
-
-            Set<String> anteriores = archivosDelIndiceAnterior();
-            for (Path[] mover : movimientos) Files.move(mover[0], mover[1], StandardCopyOption.REPLACE_EXISTING);
-            for (String viejo : anteriores) if (!nombresNuevos.contains(viejo)) new File(carpeta, viejo).delete();
-        } catch (IOException e) {
-            throw new IllegalStateException("No se pudo guardar el estado en archivos planos.", e);
+        for (Map.Entry<Class<?>, List<Object>> entrada : porClase.entrySet()) {
+            String nombre = entrada.getKey().getSimpleName() + ".csv";
+            if (archivos.containsKey(nombre)) throw new IllegalStateException("Dos clases comparten el nombre " + nombre);
+            archivos.put(nombre, filasDe(entrada.getKey(), entrada.getValue(), ids));
+            indice.add(entrada.getKey().getName() + SEPARADOR + nombre + SEPARADOR + entrada.getValue().size());
         }
+        archivos.put(INDICE, indice);
+        escribir(archivos);
     }
 
-    private Set<String> archivosDelIndiceAnterior() throws IOException {
-        Set<String> nombres = new HashSet<>();
-        File indice = new File(carpeta, INDICE);
-        if (!indice.isFile()) return nombres;
-        List<String> lineas = Files.readAllLines(indice.toPath(), UTF8);
-        for (int i = 1; i < lineas.size(); i++) {
-            String[] partes = lineas.get(i).split(String.valueOf(SEPARADOR));
-            if (partes.length >= 2) nombres.add(partes[1]);
+    private static List<Object> recorrer(Object raiz, Map<Object, Integer> ids) {
+        List<Object> orden = new ArrayList<>();
+        registrar(raiz, ids, orden);
+        for (int i = 0; i < orden.size(); i++) {
+            for (Field campo : campos(orden.get(i).getClass())) descubrir(leer(campo, orden.get(i)), ids, orden);
         }
-        return nombres;
+        return orden;
+    }
+
+    private static Map<Class<?>, List<Object>> agruparPorClase(List<Object> objetos) {
+        Map<Class<?>, List<Object>> porClase = new LinkedHashMap<>();
+        for (Object objeto : objetos) porClase.computeIfAbsent(objeto.getClass(), k -> new ArrayList<>()).add(objeto);
+        return porClase;
     }
 
     private static void registrar(Object objeto, Map<Object, Integer> ids, List<Object> orden) {
@@ -119,42 +83,86 @@ public class ArchivoPlano {
     }
 
     private static void descubrir(Object valor, Map<Object, Integer> ids, List<Object> orden) {
-        if (valor == null) return;
         if (valor instanceof Collection) {
             for (Object elemento : (Collection<?>) valor) descubrir(elemento, ids, orden);
         } else if (valor instanceof Map) {
-            for (Map.Entry<?, ?> e : ((Map<?, ?>) valor).entrySet()) { descubrir(e.getKey(), ids, orden); descubrir(e.getValue(), ids, orden); }
-        } else if (esModelo(valor)) {
+            for (Map.Entry<?, ?> e : ((Map<?, ?>) valor).entrySet()) {
+                descubrir(e.getKey(), ids, orden);
+                descubrir(e.getValue(), ids, orden);
+            }
+        } else if (valor != null && esModelo(valor)) {
             registrar(valor, ids, orden);
         }
     }
 
-    /** Objetos del modelo que se guardan con identificador. Los enum se guardan por nombre, no como objetos. */
     private static boolean esModelo(Object valor) {
         return !(valor instanceof Enum) && valor.getClass().getName().startsWith("club.");
+    }
+
+    private static List<String> filasDe(Class<?> clase, List<Object> objetos, Map<Object, Integer> ids) {
+        List<Field> campos = campos(clase);
+        StringBuilder cabecera = new StringBuilder("id");
+        for (Field campo : campos) cabecera.append(SEPARADOR).append(campo.getDeclaringClass().getSimpleName()).append('.').append(campo.getName());
+        List<String> filas = new ArrayList<>();
+        filas.add(cabecera.toString());
+        for (Object objeto : objetos) {
+            StringBuilder fila = new StringBuilder().append(ids.get(objeto));
+            for (Field campo : campos) fila.append(SEPARADOR).append(codificar(leer(campo, objeto), ids));
+            filas.add(fila.toString());
+        }
+        return filas;
+    }
+
+    private void escribir(Map<String, List<String>> archivos) {
+        List<File> temporales = new ArrayList<>();
+        boolean terminado = false;
+        try {
+            for (Map.Entry<String, List<String>> archivo : archivos.entrySet()) {
+                File temporal = new File(carpeta, archivo.getKey() + ".tmp");
+                temporales.add(temporal);
+                Files.write(temporal.toPath(), archivo.getValue(), StandardCharsets.UTF_8);
+            }
+            List<String> anteriores = nombresDelIndice();
+            for (File temporal : temporales) {
+                Path destino = new File(carpeta, temporal.getName().replaceAll("\\.tmp$", "")).toPath();
+                Files.move(temporal.toPath(), destino, StandardCopyOption.REPLACE_EXISTING);
+            }
+            for (String viejo : anteriores) if (!archivos.containsKey(viejo)) new File(carpeta, viejo).delete();
+            terminado = true;
+        } catch (IOException e) {
+            throw new IllegalStateException("No se pudo guardar el estado en archivos planos: " + e.getMessage(), e);
+        } finally {
+            if (!terminado) for (File temporal : temporales) temporal.delete();
+        }
+    }
+
+    private List<String> nombresDelIndice() throws IOException {
+        List<String> nombres = new ArrayList<>();
+        File indice = new File(carpeta, INDICE);
+        if (!indice.isFile()) return nombres;
+        List<String> lineas = Files.readAllLines(indice.toPath(), StandardCharsets.UTF_8);
+        for (int i = 1; i < lineas.size(); i++) {
+            String[] partes = lineas.get(i).split(String.valueOf(SEPARADOR));
+            if (partes.length >= 2) nombres.add(partes[1]);
+        }
+        return nombres;
     }
 
     private static String codificar(Object valor, Map<Object, Integer> ids) {
         if (valor == null) return "";
         if (valor instanceof Collection) {
             Collection<?> coleccion = (Collection<?>) valor;
-            if (coleccion.isEmpty()) return "[]";
-            StringBuilder sb = new StringBuilder();
-            for (Object elemento : coleccion) {
-                if (sb.length() > 0) sb.append('|');
-                sb.append(elemento(elemento, ids));
-            }
-            return sb.toString();
+            if (coleccion.isEmpty()) return VACIO;
+            List<String> partes = new ArrayList<>();
+            for (Object elemento : coleccion) partes.add(elemento(elemento, ids));
+            return String.join("|", partes);
         }
         if (valor instanceof Map) {
             Map<?, ?> mapa = (Map<?, ?>) valor;
-            if (mapa.isEmpty()) return "[]";
-            StringBuilder sb = new StringBuilder();
-            for (Map.Entry<?, ?> e : mapa.entrySet()) {
-                if (sb.length() > 0) sb.append('|');
-                sb.append(elemento(e.getKey(), ids)).append('=').append(elemento(e.getValue(), ids));
-            }
-            return sb.toString();
+            if (mapa.isEmpty()) return VACIO;
+            List<String> partes = new ArrayList<>();
+            for (Map.Entry<?, ?> e : mapa.entrySet()) partes.add(elemento(e.getKey(), ids) + "=" + elemento(e.getValue(), ids));
+            return String.join("|", partes);
         }
         return elemento(valor, ids);
     }
@@ -170,129 +178,151 @@ public class ArchivoPlano {
         throw new IllegalStateException("Tipo no soportado en el archivo plano: " + valor.getClass().getName());
     }
 
-    // ===================== CARGAR =====================
+    private record Fila(String archivo, int linea, Object objeto, List<String> cabecera, List<String> celdas) {
+        String donde() { return archivo + ", línea " + linea; }
+    }
+
     public SistemaClub cargarEstado() {
-        File indice = new File(carpeta, INDICE);
-        if (!indice.isFile()) throw new IllegalStateException("No hay estado guardado en " + carpeta.getPath());
+        if (!existeEstado()) throw new IllegalStateException("No hay estado guardado en " + carpeta.getPath());
         Map<Integer, Object> objetos = new HashMap<>();
-        List<Object[]> pendientes = new ArrayList<>();
+        List<Fila> filas = new ArrayList<>();
+        String donde = INDICE;
         try {
-            List<String> lineasIndice = Files.readAllLines(indice.toPath(), UTF8);
-            for (int i = 1; i < lineasIndice.size(); i++) {
-                if (lineasIndice.get(i).trim().isEmpty()) continue;
-                String[] partes = lineasIndice.get(i).split(String.valueOf(SEPARADOR));
+            List<String> indice = leerLineas(INDICE);
+            for (int i = 1; i < indice.size(); i++) {
+                if (indice.get(i).trim().isEmpty()) continue;
+                donde = INDICE + ", línea " + (i + 1);
+                String[] partes = indice.get(i).split(String.valueOf(SEPARADOR));
+                if (partes.length < 3) throw new IllegalStateException("Línea incompleta en " + donde + ".");
                 Class<?> clase = Class.forName(partes[0]);
-                File archivo = new File(carpeta, partes[1]);
-                if (!archivo.isFile()) throw new IllegalStateException("Falta el archivo " + archivo.getName());
-                List<String> lineas = Files.readAllLines(archivo.toPath(), UTF8);
-                List<String> cabecera = partir(lineas.get(0), SEPARADOR);
-                for (int j = 1; j < lineas.size(); j++) {
-                    if (lineas.get(j).isEmpty()) continue;
-                    List<String> celdas = partir(lineas.get(j), SEPARADOR);
-                    Object objeto = crearVacio(clase);
-                    objetos.put(Integer.valueOf(celdas.get(0)), objeto);
-                    pendientes.add(new Object[] { objeto, cabecera, celdas });
-                }
+                int esperadas = Integer.parseInt(partes[2].trim());
+                donde = partes[1];
+                filas.addAll(leerArchivo(clase, partes[1], esperadas, objetos));
             }
-        } catch (IOException | ClassNotFoundException e) {
-            throw new IllegalStateException("No se pudo leer el estado de los archivos planos.", e);
+            for (Fila fila : filas) {
+                donde = fila.donde();
+                asignar(fila, objetos);
+            }
+            for (Object objeto : objetos.values()) completarColecciones(objeto);
+        } catch (IllegalStateException e) {
+            throw e;
+        } catch (IOException | ClassNotFoundException | RuntimeException e) {
+            throw new IllegalStateException("Datos dañados o ilegibles en " + donde + ": " + e.getMessage(), e);
         }
-        Map<Class<?>, Map<String, Field>> cache = new HashMap<>();
-        for (Object[] pendiente : pendientes) {
-            Object objeto = pendiente[0];
-            @SuppressWarnings("unchecked") List<String> cabecera = (List<String>) pendiente[1];
-            @SuppressWarnings("unchecked") List<String> celdas = (List<String>) pendiente[2];
-            Map<String, Field> porNombre = cache.get(objeto.getClass());
-            if (porNombre == null) {
-                porNombre = new HashMap<>();
-                for (Field campo : campos(objeto.getClass())) porNombre.put(campo.getDeclaringClass().getSimpleName() + "." + campo.getName(), campo);
-                cache.put(objeto.getClass(), porNombre);
-            }
-            for (int k = 1; k < cabecera.size() && k < celdas.size(); k++) {
-                Field campo = porNombre.get(cabecera.get(k));
-                if (campo == null) continue;
-                Object valor = decodificar(campo.getType(), celdas.get(k), objetos);
-                if (valor == null && campo.getType().isPrimitive()) continue;
-                try { campo.set(objeto, valor); }
-                catch (IllegalAccessException e) { throw new IllegalStateException("No se pudo asignar " + campo.getName(), e); }
-            }
-        }
-        for (Object objeto : objetos.values()) inicializarColeccionesFaltantes(objeto);
         for (Object objeto : objetos.values()) if (objeto instanceof SistemaClub) return (SistemaClub) objeto;
         throw new IllegalStateException("Los archivos no contienen el estado del club (falta SistemaClub.csv).");
     }
 
-    /**
-     * Los objetos se crean sin ejecutar constructores ni inicializadores. Si una colección no viene en el archivo
-     * (por ejemplo, un atributo agregado después de guardar los datos) queda en null; aquí se deja vacía.
-     */
-    private static void inicializarColeccionesFaltantes(Object objeto) {
-        for (Field campo : campos(objeto.getClass())) {
-            if (leer(campo, objeto) != null) continue;
-            Object vacio = null;
-            Class<?> tipo = campo.getType();
-            if (tipo.isAssignableFrom(ArrayList.class)) vacio = new ArrayList<>();
-            else if (tipo.isAssignableFrom(LinkedHashSet.class)) vacio = new LinkedHashSet<>();
-            else if (tipo.isAssignableFrom(HashMap.class)) vacio = new HashMap<>();
-            if (vacio == null) continue;
-            try { campo.set(objeto, vacio); }
-            catch (IllegalAccessException e) { throw new IllegalStateException("No se pudo inicializar " + campo.getName(), e); }
+    private List<String> leerLineas(String nombre) throws IOException {
+        File archivo = new File(carpeta, nombre);
+        if (!archivo.isFile()) throw new IllegalStateException("Falta el archivo " + nombre);
+        List<String> lineas = Files.readAllLines(archivo.toPath(), StandardCharsets.UTF_8);
+        if (lineas.isEmpty()) throw new IllegalStateException("El archivo " + nombre + " está vacío.");
+        return lineas;
+    }
+
+    private List<Fila> leerArchivo(Class<?> clase, String nombre, int esperadas, Map<Integer, Object> objetos) throws IOException {
+        List<String> lineas = leerLineas(nombre);
+        List<String> cabecera = partir(lineas.get(0), SEPARADOR);
+        List<Fila> filas = new ArrayList<>();
+        for (int i = 1; i < lineas.size(); i++) {
+            if (lineas.get(i).isEmpty()) continue;
+            Fila fila = new Fila(nombre, i + 1, crearVacio(clase), cabecera, partir(lineas.get(i), SEPARADOR));
+            if (fila.celdas().size() != cabecera.size())
+                throw new IllegalStateException("Fila inválida en " + fila.donde() + ": tiene " + fila.celdas().size() + " columnas y se esperaban " + cabecera.size() + ".");
+            objetos.put(Integer.valueOf(fila.celdas().get(0)), fila.objeto());
+            filas.add(fila);
+        }
+        if (filas.size() != esperadas)
+            throw new IllegalStateException("El archivo " + nombre + " está incompleto: el índice indica " + esperadas + " filas y tiene " + filas.size() + ".");
+        return filas;
+    }
+
+    private static void asignar(Fila fila, Map<Integer, Object> objetos) {
+        Map<String, Field> porNombre = new HashMap<>();
+        for (Field campo : campos(fila.objeto().getClass())) porNombre.put(campo.getDeclaringClass().getSimpleName() + "." + campo.getName(), campo);
+        for (int k = 1; k < fila.cabecera().size(); k++) {
+            Field campo = porNombre.get(fila.cabecera().get(k));
+            if (campo == null) continue;
+            Object valor;
+            try {
+                valor = decodificar(campo.getType(), fila.celdas().get(k), objetos);
+            } catch (IllegalStateException e) {
+                throw new IllegalStateException("Dato inválido en " + fila.donde() + ": " + e.getMessage(), e);
+            }
+            if (valor != null || !campo.getType().isPrimitive()) escribirCampo(campo, fila.objeto(), valor);
         }
     }
 
-    @SuppressWarnings({ "unchecked", "rawtypes" })
+    private static void completarColecciones(Object objeto) {
+        for (Field campo : campos(objeto.getClass())) {
+            if (leer(campo, objeto) != null) continue;
+            Class<?> tipo = campo.getType();
+            if (tipo.isAssignableFrom(ArrayList.class)) escribirCampo(campo, objeto, new ArrayList<>());
+            else if (tipo.isAssignableFrom(LinkedHashSet.class)) escribirCampo(campo, objeto, new LinkedHashSet<>());
+            else if (tipo.isAssignableFrom(HashMap.class)) escribirCampo(campo, objeto, new HashMap<>());
+        }
+    }
+
     private static Object decodificar(Class<?> tipo, String celda, Map<Integer, Object> objetos) {
         if (celda.isEmpty()) return null;
-        if (Collection.class.isAssignableFrom(tipo)) {
-            Collection<Object> coleccion = Set.class.isAssignableFrom(tipo) ? new LinkedHashSet<>() : new ArrayList<>();
-            if (!celda.equals("[]")) for (String parte : partir(celda, '|')) coleccion.add(valorDe(parte, objetos));
-            return coleccion;
-        }
-        if (Map.class.isAssignableFrom(tipo)) {
-            Map<Object, Object> mapa = new LinkedHashMap<>();
-            if (!celda.equals("[]")) {
-                for (String par : partir(celda, '|')) {
-                    List<String> kv = partir(par, '=');
-                    mapa.put(valorDe(kv.get(0), objetos), valorDe(kv.get(1), objetos));
-                }
+        if (Collection.class.isAssignableFrom(tipo)) return decodificarColeccion(tipo, celda, objetos);
+        if (Map.class.isAssignableFrom(tipo)) return decodificarMapa(celda, objetos);
+        Object simple = valorSimple(tipo, desescapar(celda));
+        return simple != null ? simple : valorDe(celda, objetos);
+    }
+
+    private static Collection<Object> decodificarColeccion(Class<?> tipo, String celda, Map<Integer, Object> objetos) {
+        Collection<Object> coleccion = Set.class.isAssignableFrom(tipo) ? new LinkedHashSet<>() : new ArrayList<>();
+        if (!celda.equals(VACIO)) for (String parte : partir(celda, '|')) coleccion.add(valorDe(parte, objetos));
+        return coleccion;
+    }
+
+    private static Map<Object, Object> decodificarMapa(String celda, Map<Integer, Object> objetos) {
+        Map<Object, Object> mapa = new LinkedHashMap<>();
+        if (!celda.equals(VACIO)) {
+            for (String par : partir(celda, '|')) {
+                List<String> clave = partir(par, '=');
+                mapa.put(valorDe(clave.get(0), objetos), valorDe(clave.get(1), objetos));
             }
-            return mapa;
         }
-        if (tipo == String.class) return desescapar(celda);
-        if (tipo == int.class || tipo == Integer.class) return Integer.valueOf(desescapar(celda));
-        if (tipo == long.class || tipo == Long.class) return Long.valueOf(desescapar(celda));
-        if (tipo == double.class || tipo == Double.class) return Double.valueOf(desescapar(celda));
-        if (tipo == float.class || tipo == Float.class) return Float.valueOf(desescapar(celda));
-        if (tipo == short.class || tipo == Short.class) return Short.valueOf(desescapar(celda));
-        if (tipo == byte.class || tipo == Byte.class) return Byte.valueOf(desescapar(celda));
-        if (tipo == boolean.class || tipo == Boolean.class) return Boolean.valueOf(desescapar(celda));
-        if (tipo == char.class || tipo == Character.class) return Character.valueOf(desescapar(celda).charAt(0));
-        if (tipo == LocalDate.class) return LocalDate.parse(desescapar(celda));
-        if (tipo == LocalDateTime.class) return LocalDateTime.parse(desescapar(celda));
-        if (tipo == LocalTime.class) return LocalTime.parse(desescapar(celda));
-        if (tipo.isEnum()) return Enum.valueOf((Class<Enum>) tipo, desescapar(celda));
-        return valorDe(celda, objetos);
+        return mapa;
+    }
+
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    private static Object valorSimple(Class<?> tipo, String texto) {
+        if (tipo == String.class) return texto;
+        if (tipo == int.class || tipo == Integer.class) return Integer.valueOf(texto);
+        if (tipo == long.class || tipo == Long.class) return Long.valueOf(texto);
+        if (tipo == double.class || tipo == Double.class) return Double.valueOf(texto);
+        if (tipo == float.class || tipo == Float.class) return Float.valueOf(texto);
+        if (tipo == short.class || tipo == Short.class) return Short.valueOf(texto);
+        if (tipo == byte.class || tipo == Byte.class) return Byte.valueOf(texto);
+        if (tipo == boolean.class || tipo == Boolean.class) return Boolean.valueOf(texto);
+        if (tipo == char.class || tipo == Character.class) return Character.valueOf(texto.charAt(0));
+        if (tipo == LocalDate.class) return LocalDate.parse(texto);
+        if (tipo == LocalDateTime.class) return LocalDateTime.parse(texto);
+        if (tipo == LocalTime.class) return LocalTime.parse(texto);
+        if (tipo.isEnum()) return Enum.valueOf((Class<Enum>) tipo, texto);
+        return null;
     }
 
     private static Object valorDe(String texto, Map<Integer, Object> objetos) {
         if (texto.isEmpty()) return null;
-        if (texto.charAt(0) == '@') {
-            Object objeto = objetos.get(Integer.valueOf(texto.substring(1)));
-            if (objeto == null) throw new IllegalStateException("Referencia sin objeto: " + texto);
-            return objeto;
-        }
-        return desescapar(texto);
+        if (texto.charAt(0) != '@') return desescapar(texto);
+        Object objeto = objetos.get(Integer.valueOf(texto.substring(1)));
+        if (objeto == null) throw new IllegalStateException("Referencia sin objeto: " + texto);
+        return objeto;
     }
 
-    // ===================== UTILIDADES =====================
     private static List<Field> campos(Class<?> clase) {
-        Deque<Class<?>> jerarquia = new ArrayDeque<>();
-        for (Class<?> k = clase; k != null && k != Object.class; k = k.getSuperclass()) jerarquia.addFirst(k);
+        List<Class<?>> jerarquia = new ArrayList<>();
+        for (Class<?> k = clase; k != null && k != Object.class; k = k.getSuperclass()) jerarquia.add(0, k);
         List<Field> campos = new ArrayList<>();
         for (Class<?> k : jerarquia) {
             for (Field campo : k.getDeclaredFields()) {
-                int m = campo.getModifiers();
-                if (Modifier.isStatic(m) || Modifier.isTransient(m) || campo.isSynthetic()) continue;
+                int modificadores = campo.getModifiers();
+                if (Modifier.isStatic(modificadores) || Modifier.isTransient(modificadores) || campo.isSynthetic()) continue;
                 campo.setAccessible(true);
                 campos.add(campo);
             }
@@ -301,8 +331,19 @@ public class ArchivoPlano {
     }
 
     private static Object leer(Field campo, Object objeto) {
-        try { return campo.get(objeto); }
-        catch (IllegalAccessException e) { throw new IllegalStateException("No se pudo leer " + campo.getName(), e); }
+        try {
+            return campo.get(objeto);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("No se pudo leer " + campo.getName(), e);
+        }
+    }
+
+    private static void escribirCampo(Field campo, Object objeto, Object valor) {
+        try {
+            campo.set(objeto, valor);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("No se pudo asignar " + campo.getName(), e);
+        }
     }
 
     private static Object crearVacio(Class<?> clase) {
@@ -322,7 +363,7 @@ public class ArchivoPlano {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < texto.length(); i++) {
             char c = texto.charAt(i);
-            if (c == '\\' || c == ';' || c == '|' || c == '=' || (c == '@' && i == 0)) sb.append('\\').append(c);
+            if (c == '\\' || c == ';' || c == '|' || c == '=' || ((c == '@' || c == '[') && i == 0)) sb.append('\\').append(c);
             else if (c == '\n') sb.append("\\n");
             else if (c == '\r') sb.append("\\r");
             else sb.append(c);
@@ -334,12 +375,14 @@ public class ArchivoPlano {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < texto.length(); i++) {
             char c = texto.charAt(i);
-            if (c == '\\' && i + 1 < texto.length()) {
-                char siguiente = texto.charAt(++i);
-                if (siguiente == 'n') sb.append('\n');
-                else if (siguiente == 'r') sb.append('\r');
-                else if (siguiente != 'e') sb.append(siguiente);
-            } else sb.append(c);
+            if (c != '\\' || i + 1 >= texto.length()) {
+                sb.append(c);
+                continue;
+            }
+            char siguiente = texto.charAt(++i);
+            if (siguiente == 'n') sb.append('\n');
+            else if (siguiente == 'r') sb.append('\r');
+            else if (siguiente != 'e') sb.append(siguiente);
         }
         return sb.toString();
     }
@@ -350,8 +393,10 @@ public class ArchivoPlano {
         for (int i = 0; i < texto.length(); i++) {
             char c = texto.charAt(i);
             if (c == '\\' && i + 1 < texto.length()) actual.append(c).append(texto.charAt(++i));
-            else if (c == separador) { partes.add(actual.toString()); actual.setLength(0); }
-            else actual.append(c);
+            else if (c == separador) {
+                partes.add(actual.toString());
+                actual.setLength(0);
+            } else actual.append(c);
         }
         partes.add(actual.toString());
         return partes;
