@@ -474,9 +474,9 @@ public class Administrador extends Usuario implements java.io.Serializable {
         rubro = rubro.trim().toLowerCase();
         LocalDate ini = ref, fin = ref;
         switch (periodo.trim().toLowerCase()) {
-            case "semanal": ini = ref.with(java.time.DayOfWeek.MONDAY); fin = ini.plusDays(6); break;
-            case "mensual": ini = ref.withDayOfMonth(1); fin = ref.withDayOfMonth(ref.lengthOfMonth()); break;
-            default: break;
+            case "semanal" -> { ini = ref.with(java.time.DayOfWeek.MONDAY); fin = ini.plusDays(6); }
+            case "mensual" -> { ini = ref.withDayOfMonth(1); fin = ref.withDayOfMonth(ref.lengthOfMonth()); }
+            default -> { }
         }
         int n = 0; double neto = 0, iva = 0, consumo = 0, propinas = 0, total = 0;
         if ("mensualidad".equals(rubro)) {

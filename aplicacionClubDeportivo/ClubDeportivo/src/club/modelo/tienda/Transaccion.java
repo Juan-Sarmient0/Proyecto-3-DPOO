@@ -220,18 +220,25 @@ public class Transaccion implements java.io.Serializable {
 
     private void validarExistencias() {
         for (int i = 0; i < detalles.size(); i++) {
-            DetalleTransaccion detalle = detalles.get(i);
-            boolean yaValidado = false;
-            for (int anterior = 0; anterior < i; anterior++) {
-                if (detalles.get(anterior).getProducto() == detalle.getProducto()) { yaValidado = true; break; }
-            }
-            if (yaValidado) continue;
-            int requerida = 0;
-            for (DetalleTransaccion repetido : detalles) if (repetido.getProducto() == detalle.getProducto()) requerida += repetido.getCantidad();
-            int disponible = 0;
-            for (Existencia existencia : detalle.getProducto().getExistencias()) disponible += existencia.getCantidad();
-            if (disponible < requerida) throw new IllegalStateException("No hay existencia suficiente de " + detalle.getProducto().getNombre() + ".");
+            if (!productoYaVisto(i)) validarExistenciaDe(detalles.get(i));
         }
+    }
+
+    /** Indica si el producto del detalle {@code i} ya apareció en un detalle anterior (ya se validó su total). */
+    private boolean productoYaVisto(int i) {
+        boolean visto = false;
+        for (int anterior = 0; anterior < i && !visto; anterior++) {
+            visto = detalles.get(anterior).getProducto() == detalles.get(i).getProducto();
+        }
+        return visto;
+    }
+
+    private void validarExistenciaDe(DetalleTransaccion detalle) {
+        int requerida = 0;
+        for (DetalleTransaccion repetido : detalles) if (repetido.getProducto() == detalle.getProducto()) requerida += repetido.getCantidad();
+        int disponible = 0;
+        for (Existencia existencia : detalle.getProducto().getExistencias()) disponible += existencia.getCantidad();
+        if (disponible < requerida) throw new IllegalStateException("No hay existencia suficiente de " + detalle.getProducto().getNombre() + ".");
     }
 
     private void descontarExistencias() {
@@ -241,7 +248,6 @@ public class Transaccion implements java.io.Serializable {
                 int cantidad = Math.min(pendiente, existencia.getCantidad());
                 if (cantidad > 0) existencia.disminuir(cantidad);
                 pendiente -= cantidad;
-                if (pendiente == 0) break;
             }
         }
     }

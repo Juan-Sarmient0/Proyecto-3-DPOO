@@ -161,15 +161,15 @@ public class MainEmpleado extends ConsolaComprador {
         double precio = decimal("Precio: ");
         Producto p;
         switch (tipo) {
-            case "tienda": p = new ProductoTienda(nombre, precio, texto("Categoría: ")); break;
-            case "bebida": p = new Bebida(nombre, precio, confirmar("¿Es caliente?")); break;
-            case "snack":
+            case "tienda" -> p = new ProductoTienda(nombre, precio, texto("Categoría: "));
+            case "bebida" -> p = new Bebida(nombre, precio, confirmar("¿Es caliente?"));
+            case "snack" -> {
                 String lista = texto("Alérgenos separados por coma (escriba 'ninguno' si no tiene): ");
                 List<String> alergenos = new ArrayList<>();
                 for (String a : lista.split(",")) if (!a.trim().isEmpty()) alergenos.add(a.trim());
                 p = new Snack(nombre, precio, alergenos);
-                break;
-            default: throw new IllegalArgumentException("Tipo de producto no reconocido.");
+            }
+            default -> throw new IllegalArgumentException("Tipo de producto no reconocido.");
         }
         String descripcion = texto("Descripción: ");
         empleado.sugerirProducto(p, descripcion);

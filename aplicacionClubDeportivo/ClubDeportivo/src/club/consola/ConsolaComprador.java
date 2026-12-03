@@ -31,12 +31,10 @@ public abstract class ConsolaComprador extends ConsolaBase {
         if (catalogo.isEmpty()) throw new IllegalStateException("No hay productos disponibles en " + rubro + ".");
         Transaccion t = usuario.iniciarTransaccion(null, rubro);
         try {
-            while (true) {
-                System.out.println("--- Productos de " + rubro + " ---");
-                for (int i = 0; i < catalogo.size(); i++) System.out.printf("  %d) %s%n", i + 1, Formatos.describirProducto(catalogo.get(i)));
-                int n = entrada.enteroEnRango("Número de producto (0 para terminar): ", 0, catalogo.size());
-                if (n == 0) break;
+            int n = pedirProducto(rubro, catalogo);
+            while (n != 0) {
                 t.agregarDetalle(catalogo.get(n - 1), entrada.enteroEnRango("Cantidad: ", 1, Integer.MAX_VALUE));
+                n = pedirProducto(rubro, catalogo);
             }
             if (t.getDetalles().isEmpty()) throw new IllegalStateException("No agregó productos.");
 
@@ -85,9 +83,8 @@ public abstract class ConsolaComprador extends ConsolaBase {
                 System.out.println("  " + e.getMessage());
             }
         }
-        while (true) {
-            String codigo = textoOpcional("Código de descuento de empleado (Enter para omitir): ");
-            if (codigo.isEmpty()) break;
+        String codigo = textoOpcional("Código de descuento de empleado (Enter para omitir): ");
+        while (!codigo.isEmpty()) {
             try {
                 t.aplicarCodigoDescuento(codigo, sistema.getEmpleados());
                 System.out.printf("Código aplicado: descuento de $%.0f.%n", t.getDescuento());
@@ -95,17 +92,18 @@ public abstract class ConsolaComprador extends ConsolaBase {
             } catch (IllegalArgumentException e) {
                 System.out.println("  " + e.getMessage());
             }
+            codigo = textoOpcional("Código de descuento de empleado (Enter para omitir): ");
         }
         if (usuario.getPuntosFidelidad() > 0) {
-            while (true) {
-                int puntos = entrada.enteroEnRango("Puntos a redimir, 1 punto = $1 (tiene " + usuario.getPuntosFidelidad() + ", 0 para no usar): ", 0, Integer.MAX_VALUE);
-                if (puntos == 0) break;
+            int puntos = pedirPuntos(usuario);
+            while (puntos != 0) {
                 try {
                     t.redimirPuntos(puntos);
                     return;
                 } catch (IllegalArgumentException e) {
                     System.out.println("  " + e.getMessage());
                 }
+                puntos = pedirPuntos(usuario);
             }
         }
         if (usuario instanceof Socio && ((Socio) usuario).getSaldoBonosTorneo() > 0) {
@@ -123,6 +121,18 @@ public abstract class ConsolaComprador extends ConsolaBase {
                 }
             }
         }
+    }
+
+    /** Muestra el catálogo y pide el número de producto; 0 significa terminar. */
+    private int pedirProducto(String rubro, List<Producto> catalogo) {
+        System.out.println("--- Productos de " + rubro + " ---");
+        for (int i = 0; i < catalogo.size(); i++) System.out.printf("  %d) %s%n", i + 1, Formatos.describirProducto(catalogo.get(i)));
+        return entrada.enteroEnRango("Número de producto (0 para terminar): ", 0, catalogo.size());
+    }
+
+    /** Pide los puntos de fidelidad a redimir; 0 significa no usar. */
+    private int pedirPuntos(Usuario usuario) {
+        return entrada.enteroEnRango("Puntos a redimir, 1 punto = $1 (tiene " + usuario.getPuntosFidelidad() + ", 0 para no usar): ", 0, Integer.MAX_VALUE);
     }
 
     private static double porcentaje(String texto) {

@@ -110,16 +110,15 @@ public class MainAdministrador extends ConsolaBase {
         String password = texto("Contraseña: ");
         Usuario nuevo;
         switch (tipo) {
-            case "socio": {
+            case "socio" -> {
                 Socio socio = new Socio(login, password, nombre, fecha("Fecha de nacimiento (AAAA-MM-DD): "));
                 socio.setDocumento(texto("Documento: "));
                 nuevo = socio;
-                break;
             }
-            case "entrenador": nuevo = new Entrenador(login, password, nombre, texto("Código de descuento: ")); break;
-            case "fisioterapeuta": nuevo = new Fisioterapeuta(login, password, nombre, texto("Código de descuento: ")); break;
-            case "administrador": nuevo = new Administrador(login, password, nombre); break;
-            default: throw new IllegalArgumentException("Tipo de usuario no reconocido.");
+            case "entrenador" -> nuevo = new Entrenador(login, password, nombre, texto("Código de descuento: "));
+            case "fisioterapeuta" -> nuevo = new Fisioterapeuta(login, password, nombre, texto("Código de descuento: "));
+            case "administrador" -> nuevo = new Administrador(login, password, nombre);
+            default -> throw new IllegalArgumentException("Tipo de usuario no reconocido.");
         }
         admin.crearUsuario(nuevo, sistema);
         System.out.println("Usuario creado.");
@@ -520,19 +519,19 @@ public class MainAdministrador extends ConsolaBase {
             int opcion = entrada.enteroEnRango("Opción: ", 0, 8);
             if (opcion == 0) return;
             switch (opcion) {
-                case 1: System.out.print(torneo.historialDetallado()); break;
-                case 2: inscribirEquipoEnTorneo(torneo); break;
-                case 3: inscribirExternoEnTorneo(torneo); break;
-                case 4:
+                case 1 -> System.out.print(torneo.historialDetallado());
+                case 2 -> inscribirEquipoEnTorneo(torneo);
+                case 3 -> inscribirExternoEnTorneo(torneo);
+                case 4 -> {
                     torneo.iniciar();
                     System.out.println("Torneo en curso; se liberaron los cupos preferenciales que quedaron vacíos. Inscritos: "
                             + torneo.getCuposOcupados() + ", lista de espera: " + torneo.getListaEspera().size() + ".");
-                    break;
-                case 5: programarEncuentroTorneo(torneo); break;
-                case 6: registrarResultadoTorneo(torneo); break;
-                case 7: finalizarTorneo(torneo); break;
-                case 8: retirarInscripcionTorneo(torneo); break;
-                default: throw new IllegalArgumentException("Opción no válida.");
+                }
+                case 5 -> programarEncuentroTorneo(torneo);
+                case 6 -> registrarResultadoTorneo(torneo);
+                case 7 -> finalizarTorneo(torneo);
+                case 8 -> retirarInscripcionTorneo(torneo);
+                default -> throw new IllegalArgumentException("Opción no válida.");
             }
         }
     }

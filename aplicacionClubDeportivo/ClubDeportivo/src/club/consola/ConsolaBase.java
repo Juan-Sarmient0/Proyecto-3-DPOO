@@ -63,10 +63,10 @@ public abstract class ConsolaBase {
             entrada = new EntradaConsola(scanner, System.out);
             System.out.println("=== Club Deportivo Séneca · Aplicación de " + nombreAplicacion() + " ===");
             System.out.println("Escriba 'cancelar' en cualquier pregunta para abandonar la operación en curso.");
-            while (true) {
-                Usuario usuario = iniciarSesion();
-                if (usuario == null) break;
+            Usuario usuario = iniciarSesion();
+            while (usuario != null) {
                 atender(usuario);
+                usuario = iniciarSesion();
             }
         } catch (EntradaConsola.FinDeEntrada e) {
             System.out.println();
